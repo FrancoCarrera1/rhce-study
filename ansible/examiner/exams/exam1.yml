@@ -627,8 +627,17 @@ tasks:
     title: "Create User Accounts"
     points: 20
     description: |
-      Create a variable file with a list of users. You may create this file manually or download it.
-      The file should define users with their job titles.
+      Create the variable file /home/vagrant/exam/user_list.yml with the following content
+      (it does not need to be encrypted):
+
+        ---
+        users:
+          - name: anna
+            job: developer
+          - name: tom
+            job: developer
+          - name: maria
+            job: manager
 
       Create a playbook /home/vagrant/exam/users.yml that:
 
@@ -653,7 +662,7 @@ tasks:
       - id: "14.2"
         description: "Check users.yml syntax"
         node: control
-        command: "cd /home/vagrant/exam && ansible-playbook users.yml --syntax-check"
+        command: "cd /home/vagrant/exam && ansible-playbook users.yml --syntax-check --vault-password-file /home/vagrant/exam/vault_key"
         expect_rc: 0
 
       - id: "14.3"
@@ -666,6 +675,42 @@ tasks:
         description: "Check appmgr group exists on node3"
         node: node3
         command: "getent group appmgr"
+        expect_rc: 0
+
+      - id: "14.5"
+        description: "Check user_list.yml exists"
+        node: control
+        command: "test -f /home/vagrant/exam/user_list.yml"
+        expect_rc: 0
+
+      - id: "14.6"
+        description: "Check developers anna and tom are in appdev on node1 (dev)"
+        node: node1
+        command: "id -nG anna | grep -qw appdev && id -nG tom | grep -qw appdev"
+        expect_rc: 0
+
+      - id: "14.7"
+        description: "Check developers anna and tom are in appdev on node2 (test)"
+        node: node2
+        command: "id -nG anna | grep -qw appdev && id -nG tom | grep -qw appdev"
+        expect_rc: 0
+
+      - id: "14.8"
+        description: "Check manager maria is in appmgr on node3 (prod)"
+        node: node3
+        command: "id -nG maria | grep -qw appmgr"
+        expect_rc: 0
+
+      - id: "14.9"
+        description: "Check maria is not created on node1 (dev)"
+        node: node1
+        command: "id maria"
+        expect_rc: 1
+
+      - id: "14.10"
+        description: "Check anna's password is a SHA512 hash on node1"
+        node: node1
+        command: "sudo getent shadow anna | cut -d: -f2 | grep -q '^\\$6\\$'"
         expect_rc: 0
 
   - id: "15"
