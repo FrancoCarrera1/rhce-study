@@ -31,6 +31,8 @@ python -m examiner ansible/examiner/exams/lesson01_configuration.yml
 
 See [EXAMINER.md](EXAMINER.md) for full usage, [CURRICULUM.md](CURRICULUM.md) for the learning path, and [Mac/SETUP.md](Mac/SETUP.md) for lab setup instructions.
 
+On a Linux host with KVM/libvirt instead of macOS? See [getting_started_kvm.md](getting_started_kvm.md).
+
 ## Troubleshooting
 
 If a verification check is not working correctly for a given step, give [Claude](https://claude.ai) access to the project so it can review and fix the verification logic.
