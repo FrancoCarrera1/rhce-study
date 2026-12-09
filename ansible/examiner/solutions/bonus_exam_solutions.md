@@ -760,7 +760,7 @@ File: `/home/vagrant/exam/roles/requirements.yml`
 ```yaml
 ---
 roles:
-  - name: geerlingguy.firewall
+  - name: linux-system-roles.firewall
 ```
 
 ### Step 2 — Install the role
@@ -782,17 +782,24 @@ File: `/home/vagrant/exam/firewall.yml`
 
 ```yaml
 ---
-- name: Configure firewall on webservers group using geerlingguy.firewall role
+- name: Configure firewall on webservers group using linux-system-roles.firewall
   hosts: webservers
+  become: true
   vars:
-    firewall_allowed_tcp_ports:
-      - "80"
-      - "443"
+    firewall:
+      - service:
+          - http
+          - https
+        state: enabled
+        permanent: true
+        runtime: true
   roles:
-    - geerlingguy.firewall
+    - linux-system-roles.firewall
 ```
 
-> **Note:** The `geerlingguy.firewall` role uses `firewall_allowed_tcp_ports` to open ports. Check the role's README after installing for exact variable names: `ansible-galaxy info geerlingguy.firewall`.
+> **Note:** `linux-system-roles.firewall` is the upstream of the RHEL firewall system role (`redhat.rhel_system_roles.firewall`), so it uses the same `firewall:` variable. It manages firewalld and only adds the listed services, so the default `ssh` service in the public zone stays open. Check the role's README after installing: `cat /home/vagrant/exam/roles/linux-system-roles.firewall/README.md` (or under `~/.ansible/roles/` if you installed without `-p`).
+>
+> Avoid iptables-based roles such as `geerlingguy.firewall` on RHEL: by default they replace firewalld with their own iptables rules, and overriding `firewall_allowed_tcp_ports` without `"22"` locks you out of SSH.
 
 ---
 

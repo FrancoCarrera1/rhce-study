@@ -703,12 +703,16 @@ tasks:
       Create a requirements file at /home/vagrant/exam/roles/requirements.yml
       that installs:
 
-      - geerlingguy.firewall (any version)
+      - linux-system-roles.firewall (any version)
 
       Install the requirements using: ansible-galaxy install -r roles/requirements.yml
 
       Then create a playbook /home/vagrant/exam/firewall.yml that uses the
-      geerlingguy.firewall role on the 'webservers' group to allow services: http, https
+      linux-system-roles.firewall role on the 'webservers' group to allow
+      services: http, https (both runtime and permanent)
+
+      Note: this role manages firewalld, the same way the RHEL firewall system
+      role does. SSH access to the nodes must keep working.
     checks:
       - id: "14.1"
         description: "requirements.yml exists"
@@ -717,9 +721,9 @@ tasks:
         expect_rc: 0
 
       - id: "14.2"
-        description: "geerlingguy.firewall role installed"
+        description: "linux-system-roles.firewall role installed"
         node: control
-        command: "ansible-galaxy list 2>/dev/null | grep -q 'geerlingguy.firewall' || test -d /home/vagrant/.ansible/roles/geerlingguy.firewall || test -d /home/vagrant/exam/roles/geerlingguy.firewall"
+        command: "ansible-galaxy list 2>/dev/null | grep -q 'linux-system-roles.firewall' || test -d /home/vagrant/.ansible/roles/linux-system-roles.firewall || test -d /home/vagrant/exam/roles/linux-system-roles.firewall"
         expect_rc: 0
 
       - id: "14.3"
