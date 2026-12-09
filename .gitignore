@@ -20,3 +20,4 @@ __pycache__/
 Mac/almalinux9-vmtools.box
 Mac/almalinux9-vmtools.box.zip
 ansible/examiner/results/
+.venv/

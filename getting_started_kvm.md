@@ -1,31 +1,43 @@
-# Getting Started — RHEL 9 + KVM/libvirt lab
+# Getting Started — Linux + KVM/libvirt lab
 
-Everything runs on one RHEL 9 machine, as root:
+Everything runs on one Linux host (tested on RHEL 9) with KVM:
 
-- **Vagrant** (via the `vagrant` podman wrapper in `/root/bin`) builds the VMs in KVM.
-- **The examiner TUI** runs on the same machine and SSHes to the VMs on 192.168.56.x.
+- **Vagrant** with the `vagrant-libvirt` plugin builds the VMs from `kvm/Vagrantfile`.
+- **The examiner TUI** runs on the same host and SSHes to the VMs on 192.168.56.x.
 - You do the actual work inside the **control** VM.
 
 ```
-RHEL 9 host (root)
+Linux host
 ├── terminal 1: examiner TUI  ──SSH──>  control (.10), node1-5 (.20-.24)
 └── terminal 2: vagrant ssh control  →  write and run playbooks here
 ```
 
+The commands below assume the repo is cloned to `~/rhce-study`. Adjust the path if yours is elsewhere.
+
 ## 1. One-time setup
 
-Repo layout this guide assumes:
+### Prerequisites
+
+- KVM and libvirt installed, and `libvirtd` running (`virsh list` works).
+- Vagrant and the `vagrant-libvirt` plugin (`vagrant plugin install vagrant-libvirt`).
+  Instead of a native install, you can also use the [vagrant-libvirt container image](https://vagrant-libvirt.github.io/vagrant-libvirt/installation.html#docker--podman).
+- Your user can manage libvirt VMs (for example, is in the `libvirt` group), or you run Vagrant as root.
+- Python 3.9+ for the examiner.
+
+Relevant repo layout:
 
 ```
 ~/rhce-study/
-├── Vagrantfile          # the libvirt version
-├── requirements.txt     # added (missing from the original repo)
+├── kvm/
+│   └── Vagrantfile      # libvirt/KVM lab (run vagrant from here)
+├── requirements.txt     # examiner Python dependencies
 └── ansible/
-    ├── pyproject.toml   # fixed version
     └── examiner/        # the TUI package
 ```
 
-Install the examiner's Python dependencies into a virtualenv:
+### Install the examiner's Python dependencies
+
+Use a virtualenv to keep them out of the system Python:
 
 ```bash
 cd ~/rhce-study
@@ -34,16 +46,17 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-The original README's `pip install -r requirements.txt` failed because the file was never committed.
-The venv keeps these packages out of the system Python that RHEL's own tools use.
-
 ## 2. Start the lab
 
+All `vagrant` commands run from the `kvm/` folder:
+
 ```bash
-cd ~/rhce-study
+cd ~/rhce-study/kvm
 vagrant up --no-parallel
 vagrant snapshot save clean-slate      # first time only
 ```
+
+`--no-parallel` matters: the worker nodes must be up before control pushes its SSH key to them.
 
 Check: `vagrant status` shows control and node1–node5 as `running`.
 
@@ -56,7 +69,7 @@ The examiner **must be started from the `ansible/` folder**, since that's where 
 ```bash
 cd ~/rhce-study/ansible
 source ../.venv/bin/activate
-export EXAMINER_VAGRANT_DIR=~/rhce-study      # where .vagrant/ (the SSH keys) lives
+export EXAMINER_VAGRANT_DIR=~/rhce-study/kvm   # the folder containing .vagrant/ (the SSH keys)
 python -m examiner examiner/exams/lesson01_configuration.yml
 ```
 
@@ -65,17 +78,17 @@ Press **`c`** first. All 6 VMs should show as connected.
 **Terminal 2: do the work**
 
 ```bash
-cd ~/rhce-study
+cd ~/rhce-study/kvm
 vagrant ssh control
-cd ~/ansible          # lessons use this folder (synced from the repo)
+cd ~/ansible          # lessons use this folder (copied from the repo on first build)
 ```
 
 Back in the TUI, press **`v`** to verify the selected task, or **`V`** for all of them. Press **`q`** to quit.
 
-Optional, so you don't retype the setup each time. Add to `/root/.bashrc`:
+Optional, so you don't retype the setup each time. Add to your `~/.bashrc`:
 
 ```bash
-alias rhce='cd ~/rhce-study/ansible && source ../.venv/bin/activate && export EXAMINER_VAGRANT_DIR=~/rhce-study && python -m examiner'
+alias rhce='cd ~/rhce-study/ansible && source ../.venv/bin/activate && export EXAMINER_VAGRANT_DIR=~/rhce-study/kvm && python -m examiner'
 ```
 
 Then run: `rhce examiner/exams/lesson02_getting_started.yml`
@@ -92,15 +105,13 @@ Files are in `ansible/examiner/exams/`. Lessons go in order **01 → 20**:
 | … | … through `lesson20_webcontent_selinux.yml` |
 | `exam1.yml`, `exam2.yml`, `exam3.yml`, `bonus_exam.yml` | 4-hour practice exams |
 
-CURRICULUM.md says `lesson01_getting_started.yml`. That file doesn't exist; use the names above.
-
 Lessons work in `/home/vagrant/ansible` on control, with Ansible pre-installed.
 Exams work in `/home/vagrant/exam`, with Ansible **removed**, since installing it is part of Task 1.
 
 ## 5. Before each practice exam
 
 ```bash
-cd ~/rhce-study
+cd ~/rhce-study/kvm
 vagrant snapshot restore clean-slate
 vagrant provision control --provision-with exam_reset
 ```
@@ -110,7 +121,7 @@ After you finish, press **`e`** to export a grade report to `ansible/examiner/re
 
 ## 6. Daily use
 
-| Task | Command (run in `~/rhce-study`) |
+| Task | Command (run in `~/rhce-study/kvm`) |
 |---|---|
 | Start the VMs | `vagrant up --no-parallel` |
 | Stop the VMs | `vagrant halt` |
@@ -124,5 +135,6 @@ After you finish, press **`e`** to export a grade report to `ansible/examiner/re
 
 - **`No module named examiner`**: you're not in `~/rhce-study/ansible`.
 - **`No module named textual` / `yaml`**: the venv isn't active (`source ../.venv/bin/activate`).
-- **`c` shows VMs unreachable**: check `vagrant status`, then `ping 192.168.56.20`. Also confirm `EXAMINER_VAGRANT_DIR` points at the folder that contains `.vagrant/`.
+- **`c` shows VMs unreachable**: check `vagrant status` (from `kvm/`), then `ping 192.168.56.20`. Also confirm `EXAMINER_VAGRANT_DIR` points at `kvm/`, the folder that contains `.vagrant/`.
+- **`vagrant up` tries VirtualBox or VMware**: you ran it from the repo root or `Mac/`. Run it from `kvm/`.
 - **Exams that use node4/node5 fail**: you started with `NODES=3`. Run `vagrant up --no-parallel` without it.

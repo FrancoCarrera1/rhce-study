@@ -26,7 +26,7 @@ Lessons (learn)  ──>  Practice Exams (test)  ──>  Assessment
 cd <project-root>
 
 # Run a specific lesson
-python -m examiner examiner/exams/lesson01_getting_started.yml
+python -m examiner examiner/exams/lesson01_configuration.yml
 
 # Run practice exam 1
 python -m examiner examiner/exams/exam1.yml
